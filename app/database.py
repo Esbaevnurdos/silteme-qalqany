@@ -105,7 +105,14 @@ def build_engine(database_url: Optional[str] = None):
             cursor.close()
 
         return eng
-    return create_engine(url, pool_pre_ping=True, future=True)
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        pool_recycle=300,
+        pool_size=5,
+        max_overflow=10,
+        future=True,
+    )
 
 
 engine = build_engine()
