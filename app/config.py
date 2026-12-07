@@ -16,6 +16,10 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 def get_database_url() -> str:
     """Resolve database URL for SQLite locally or PostgreSQL/persistent SQLite in production."""
     raw = os.getenv("DATABASE_URL", "").strip()
+    if raw.lower().startswith("psql "):
+        raw = raw[5:].strip()
+    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ("'", '"'):
+        raw = raw[1:-1].strip()
     if not raw:
         sqlite_path = DATA_DIR / "silteme_qalqany.db"
         return f"sqlite:///{sqlite_path.as_posix()}"

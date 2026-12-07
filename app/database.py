@@ -95,7 +95,6 @@ def build_engine(database_url: Optional[str] = None):
         eng = create_engine(
             url,
             connect_args={"check_same_thread": False},
-            future=True,
         )
 
         @event.listens_for(eng, "connect")
@@ -111,7 +110,6 @@ def build_engine(database_url: Optional[str] = None):
         pool_recycle=300,
         pool_size=5,
         max_overflow=10,
-        future=True,
     )
 
 

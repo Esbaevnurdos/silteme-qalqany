@@ -7,7 +7,7 @@ numpy==2.4.3
 pandas>=2.2.0
 scipy==1.17.1
 joblib==1.5.3
-SQLAlchemy>=2.0.35
+SQLAlchemy>=2.0.35,<2.1
 psycopg2-binary>=2.9.10
 tldextract>=5.1.2
 beautifulsoup4>=4.12.3
