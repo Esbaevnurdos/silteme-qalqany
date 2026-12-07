@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Тексеру тарихы — {{ app_title }}{% endblock %}
+
+{% block content %}
+<section class="page-header-card">
+  <div>
+    <h1>Тексеру тарихы</h1>
+    <p class="page-subtitle">
+      Бұл тізім тек сіздің ағымдағы браузер сессияңызға тиесілі. Құпиялылықты қорғау мақсатында
+      толық сілтемелер, хат мәтіндері, QR-код деректері және жүктелген файлдар дерекқорда сақталмайды —
+      тек тексеру уақыты, түрі, негізгі домен және қауіп деңгейі сақталады.
+    </p>
+  </div>
+  <div class="header-actions">
+    <button type="button" id="open-clear-modal-btn" class="btn btn-danger-outline">Тарихты тазарту</button>
+  </div>
+</section>
+
+<section class="card filter-card" aria-label="Тарих сүзгілері">
+  <div class="filter-grid">
+    <div>
+      <label for="filter-source" class="form-label">Тексеру түрі</label>
+      <select id="filter-source" class="select-input">
+        <option value="all">Барлық түрлер</option>
+        <option value="url">Сілтеме</option>
+        <option value="email">Электрондық пошта</option>
+        <option value="qr">QR-код</option>
+      </select>
+    </div>
+    <div>
+      <label for="filter-risk" class="form-label">Қауіп деңгейі</label>
+      <select id="filter-risk" class="select-input">
+        <option value="all">Барлық деңгейлер</option>
+        <option value="high">Жоғары қауіп</option>
+        <option value="suspicious">Күмәнді</option>
+        <option value="low">Төмен қауіп</option>
+      </select>
+    </div>
+    <div class="filter-count-box">
+      <span class="filter-count-label">Табылған жазбалар</span>
+      <strong id="history-count" class="filter-count-value">0</strong>
+    </div>
+  </div>
+</section>
+
+<div id="history-message" class="alert alert-success hidden" role="status"></div>
+<div id="history-error" class="alert alert-error hidden" role="alert"></div>
+
+<section class="card table-card">
+  <div id="history-loading" class="empty-state">Тарих жүктелуде...</div>
+  <div id="history-empty" class="empty-state hidden">
+    <p><strong>Әзірге тексеру жазбалары жоқ.</strong></p>
+    <p>Алғашқы тексеруді орындау үшін <a href="/">«Тексеру»</a> бетіне өтіңіз.</p>
+  </div>
+  <div id="history-table-wrap" class="table-responsive hidden">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Уақыты</th>
+          <th>Көзі</th>
+          <th>Негізгі домен / Сілтемелер</th>
+          <th>Сілтеме қаупі (ең жоғарғы)</th>
+          <th>Хат мәтінінің қаупі</th>
+          <th>Кері байланыс</th>
+        </tr>
+      </thead>
+      <tbody id="history-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Confirmation Modal for Clearing History -->
+<div id="clear-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+  <div class="modal-dialog">
+    <h2 id="clear-modal-title">Тексеру тарихын тазарту</h2>
+    <p>
+      Осы браузер сессиясындағы барлық тексеру жазбалары мен оларға қатысты кері байланыстар біржола өшіріледі.
+      Жалғастырғыңыз келе ме?
+    </p>
+    <div class="modal-actions">
+      <button type="button" id="cancel-clear-btn" class="btn btn-ghost">Бас тарту</button>
+      <button type="button" id="confirm-clear-btn" class="btn btn-danger">Иә, тарихты тазарту</button>
+    </div>
+  </div>
+</div>
+
+<!-- Feedback Modal -->
+<div id="feedback-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
+  <div class="modal-dialog">
+    <h2 id="feedback-modal-title">Қате бағалау туралы хабарлау</h2>
+    <p class="modal-desc">
+      Ықтимал жалған дабылды немесе өткізіп алған фишингті белгілеңіз. Тек тексеру метадеректері сақталады.
+    </p>
+    <form id="feedback-form">
+      <input type="hidden" id="fb-scan-id">
+      <input type="hidden" id="fb-domain-hint">
+      <div class="form-group">
+        <label for="fb-component" class="form-label">Бағалау компоненті</label>
+        <select id="fb-component" class="select-input">
+          <option value="url">Сілтеме талдаушысы</option>
+          <option value="email">Электрондық пошта мәтіні моделі</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="fb-report-type" class="form-label">Хабарлама түрі</label>
+        <select id="fb-report-type" class="select-input">
+          <option value="false_positive">Жалған дабыл (қауіпсіз нысан қауіпті деп танылды)</option>
+          <option value="missed_phishing">Өткізіп алған фишинг (қауіп анықталмады)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="cancel-feedback-btn" class="btn btn-ghost">Жабу</button>
+        <button type="submit" id="submit-feedback-btn" class="btn btn-primary">Жіберу</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/history.js"></script>
+{% endblock %}

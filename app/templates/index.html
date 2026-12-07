@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Тексеру — {{ app_title }}{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+  <div class="hero-top">
+    <div>
+      <h1 class="hero-title">Фишингтік сілтемелерді, хаттарды және QR-кодтарды тексеру</h1>
+      <p class="hero-desc">
+        Жүйе сілтемелерді серверде оқшауланған күйде (сайтқа өтпей, DNS сұраусыз) машиналық оқыту моделі арқылы талдайды.
+        Үш тәсілдің барлығы бір ортақ URL талдаушысын пайдаланады.
+      </p>
+    </div>
+    {% if is_demo_url or is_demo_email %}
+    <div class="demo-data-pill" role="status">
+      Демонстрациялық деректер
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="checker-shell" aria-label="Тексеру құралдары">
+  <div class="tab-bar" role="tablist" aria-label="Тексеру түрлері">
+    <button
+      type="button"
+      id="tab-btn-url"
+      class="tab-btn active"
+      role="tab"
+      aria-selected="true"
+      aria-controls="panel-url"
+      data-tab="url"
+    >
+      <span class="tab-icon" aria-hidden="true">🔗</span>
+      <span>Сілтеме</span>
+    </button>
+    <button
+      type="button"
+      id="tab-btn-email"
+      class="tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="panel-email"
+      data-tab="email"
+    >
+      <span class="tab-icon" aria-hidden="true">✉️</span>
+      <span>Электрондық пошта</span>
+    </button>
+    <button
+      type="button"
+      id="tab-btn-qr"
+      class="tab-btn"
+      role="tab"
+      aria-selected="false"
+      aria-controls="panel-qr"
+      data-tab="qr"
+    >
+      <span class="tab-icon" aria-hidden="true">📷</span>
+      <span>QR-код</span>
+    </button>
+  </div>
+
+  <!-- ===================== TAB 1: URL CHECKER ===================== -->
+  <div id="panel-url" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-url">
+    <div class="panel-header">
+      <h2>Сілтемені тексеру</h2>
+      <p>Толық <code>http://</code> немесе <code>https://</code> мекенжайын енгізіңіз. Сервер бұл сілтемеге ешқашан өтпейді.</p>
+    </div>
+
+    <form id="url-check-form" class="scan-form" novalidate>
+      <label for="url-input" class="form-label">Тексерілетін веб-сілтеме (URL)</label>
+      <div class="input-row">
+        <input
+          type="text"
+          id="url-input"
+          name="url"
+          class="text-input"
+          placeholder="Мысалы: https://example.com немесе http://login-verify.example.net:8080/confirm"
+          autocomplete="off"
+          spellcheck="false"
+          required
+        >
+        <button type="submit" id="url-submit-btn" class="btn btn-primary">Тексеру</button>
+      </div>
+
+      <div class="demo-bar">
+        <span class="demo-label">Дайын мысалдар (резервтелген example домендері):</span>
+        <button type="button" class="btn btn-chip demo-url-btn" data-url="{{ demo_safe_url }}">Қауіпсіз үлгі (HTTPS)</button>
+        <button type="button" class="btn btn-chip demo-url-btn" data-url="{{ demo_phishing_url }}">Күмәнді үлгі (ортақ демо URL)</button>
+        <button type="button" class="btn btn-chip demo-url-btn" data-url="{{ demo_ip_url }}">IP-мекенжайлы үлгі</button>
+      </div>
+    </form>
+
+    <div id="url-error" class="alert alert-error hidden" role="alert"></div>
+    <div id="url-result" class="result-container hidden" aria-live="polite"></div>
+  </div>
+
+  <!-- ===================== TAB 2: EMAIL CHECKER ===================== -->
+  <div id="panel-email" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-email">
+    <div class="panel-header">
+      <h2>Электрондық поштаны тексеру</h2>
+      <p>
+        Хат мәтінін қойыңыз немесе <code>.eml</code> файлын жүктеңіз. Хат мәтінінің қаупі мен ондағы сілтемелердің қаупі
+        <strong>бөлек</strong> бағаланады. HTML тек дерек ретінде оқылады, ешқашан көрсетілмейді.
+      </p>
+    </div>
+
+    <div class="submode-bar">
+      <button type="button" class="btn btn-submode active" data-email-mode="paste" id="email-mode-paste-btn">Мәтін қою</button>
+      <button type="button" class="btn btn-submode" data-email-mode="upload" id="email-mode-upload-btn">.eml файл жүктеу</button>
+      <div class="submode-spacer"></div>
+      <button type="button" id="fill-demo-email-btn" class="btn btn-secondary btn-sm">Демо хатты толтыру</button>
+      <a href="/api/demo/email.eml" download="demo-phishing-example.eml" class="btn btn-outline btn-sm">Демо .eml жүктеп алу</a>
+    </div>
+
+    <!-- Paste Email Subform -->
+    <form id="email-paste-form" class="scan-form" novalidate>
+      <div class="form-grid-2">
+        <div>
+          <label for="email-subject" class="form-label">Хат тақырыбы (міндетті емес)</label>
+          <input type="text" id="email-subject" name="subject" class="text-input" placeholder="Мысалы: URGENT: Account Verification Required">
+        </div>
+        <div>
+          <label for="email-from" class="form-label">From мекенжайы (міндетті емес)</label>
+          <input type="text" id="email-from" name="from_header" class="text-input" placeholder="Мысалы: security@bank-portal.example.com">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email-reply-to" class="form-label">Reply-To мекенжайы (міндетті емес)</label>
+        <input type="text" id="email-reply-to" name="reply_to_header" class="text-input" placeholder="Мысалы: alerts@verify-desk.example.org">
+      </div>
+
+      <div class="form-group">
+        <label for="email-body" class="form-label">Хат мәтіні</label>
+        <textarea id="email-body" name="body" rows="6" class="textarea-input" placeholder="Электрондық хаттың мәтінін осы жерге қойыңыз (сілтемесіз хаттар да бағаланады)..."></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" id="email-paste-submit-btn" class="btn btn-primary">Хатты тексеру</button>
+        <button type="button" id="email-clear-btn" class="btn btn-ghost">Тазарту</button>
+      </div>
+    </form>
+
+    <!-- Upload .eml Subform -->
+    <form id="email-upload-form" class="scan-form hidden" novalidate>
+      <div class="dropzone" id="eml-dropzone">
+        <input type="file" id="eml-file-input" name="file" accept=".eml,message/rfc822" class="file-input-hidden">
+        <div class="dropzone-content">
+          <div class="dropzone-icon" aria-hidden="true">📄</div>
+          <p class="dropzone-title">.eml файлын таңдаңыз немесе осы жерге сүйреп әкеліңіз</p>
+          <p class="dropzone-hint">Ең үлкен өлшемі: 2 МБ. Тіркемелер ашылмайды, HTML орындалмайды.</p>
+          <button type="button" id="eml-browse-btn" class="btn btn-secondary">Файл таңдау</button>
+          <p id="eml-selected-name" class="selected-file-name hidden"></p>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" id="email-upload-submit-btn" class="btn btn-primary">Файлды талдау</button>
+      </div>
+    </form>
+
+    <div id="email-error" class="alert alert-error hidden" role="alert"></div>
+    <div id="email-result" class="result-container hidden" aria-live="polite"></div>
+  </div>
+
+  <!-- ===================== TAB 3: QR CODE CHECKER ===================== -->
+  <div id="panel-qr" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-qr">
+    <div class="panel-header">
+      <h2>QR-кодты тексеру</h2>
+      <p>
+        PNG немесе JPEG суретін таңдаңыз. QR-кодтарды оқу <strong>толығымен сіздің браузеріңізде</strong> орындалады —
+        сурет серверге ешқашан жіберілмейді. Серверге тек декодталған HTTP/HTTPS сілтемелері ғана жолданады.
+      </p>
+    </div>
+
+    <div class="demo-bar demo-bar-top">
+      <span class="demo-label">Демо QR суреті (резервтелген example.net доменіне бағытталған):</span>
+      <a href="/api/demo/qr.png" download="demo-qr-example.png" class="btn btn-outline btn-sm">Демо QR-кодты жүктеп алу (PNG)</a>
+    </div>
+
+    <div class="dropzone" id="qr-dropzone">
+      <input type="file" id="qr-file-input" accept="image/png,image/jpeg,.png,.jpg,.jpeg" class="file-input-hidden">
+      <div class="dropzone-content">
+        <div class="dropzone-icon" aria-hidden="true">🖼️</div>
+        <p class="dropzone-title">QR-код бар PNG немесе JPEG суретін таңдаңыз</p>
+        <p class="dropzone-hint">Бір суреттегі бірнеше QR-кодты қатар анықтауға қолдау бар. Сурет құрылғыңызда қалады.</p>
+        <button type="button" id="qr-browse-btn" class="btn btn-primary">Сурет таңдау</button>
+        <p id="qr-selected-name" class="selected-file-name hidden"></p>
+      </div>
+    </div>
+
+    <div id="qr-status" class="alert alert-info hidden" role="status"></div>
+    <div id="qr-error" class="alert alert-error hidden" role="alert"></div>
+    <div id="qr-result" class="result-container hidden" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- Security Reminder Strip -->
+<section class="info-strip" aria-label="Қауіпсіздік қағидалары">
+  <div class="info-card">
+    <h3>Оқшауланған талдау</h3>
+    <p>Сервер жіберілген сілтемелерді ашпайды, доменді DNS арқылы шешпейді және бет мазмұнын жүктемейді.</p>
+  </div>
+  <div class="info-card">
+    <h3>Жеке сессия тарихы</h3>
+    <p>Тіркелусіз жұмыс істейді. Тексеру тарихы тек сіздің браузер сессияңызға ғана көрінеді.</p>
+  </div>
+  <div class="info-card">
+    <h3>Түсіндірмелі ЖИ</h3>
+    <p>Әрбір бағалау логистикалық регрессия моделінің нақты белгі үлестерімен бірге көрсетіледі.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/zxing-wasm/zxing_reader.js"></script>
+<script src="/static/js/checker.js"></script>
+{% endblock %}

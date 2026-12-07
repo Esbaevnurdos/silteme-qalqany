@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}Модельді бағалау — {{ app_title }}{% endblock %}
+
+{% block content %}
+<section class="page-header-card">
+  <div>
+    <h1>Модельдерді бағалау және салыстыру</h1>
+    <p class="page-subtitle">
+      Барлық метрикалар оқыту деректерінен оқшауланған тест жиынтығында (held-out test set) нақты есептеу нәтижесінде алынған.
+      Әрбір машиналық оқыту моделі дәл сол тест деректерінде қарапайым ережеге негізделген базалық әдіспен (rule-based baseline) салыстырылады.
+    </p>
+  </div>
+</section>
+
+{% if not report %}
+<section class="card">
+  <p>Бағалау есебі табылмады. Модельдерді оқыту үшін <code>python -m ml.train_all</code> пәрменін іске қосыңыз.</p>
+</section>
+{% else %}
+
+<!-- ===================== URL MODEL EVALUATION ===================== -->
+{% if url_eval %}
+<section class="card eval-section">
+  <div class="eval-header">
+    <div>
+      <h2>1. URL фишингті анықтау моделі ({{ url_eval.metadata.model_type }})</h2>
+      <p class="eval-meta-line">
+        <strong>Дереккөз:</strong> {{ url_eval.metadata.dataset_source }}
+      </p>
+    </div>
+    {% if url_eval.metadata.is_demo_data %}
+    <span class="demo-data-pill">Демонстрациялық деректер</span>
+    {% else %}
+    <span class="real-data-pill">Нақты белгіленген деректер</span>
+    {% endif %}
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-box">
+      <span class="stat-label">Тест жиынтығы</span>
+      <strong class="stat-val">{{ url_eval.metadata.test_size }} URL</strong>
+      <span class="stat-sub">Фишинг: {{ url_eval.metadata.test_phishing_count }} | Қауіпсіз: {{ url_eval.metadata.test_benign_count }}</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Оқыту / Валидация</span>
+      <strong class="stat-val">{{ url_eval.metadata.train_size }} / {{ url_eval.metadata.val_size }}</strong>
+      <span class="stat-sub">Бірегей домендер: {{ url_eval.metadata.unique_domains }}</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Топтау әдісі</span>
+      <strong class="stat-val-sm">{{ url_eval.metadata.grouping_method }}</strong>
+      <span class="stat-sub">Бір домен train және test бөліктерінде қайталанбайды</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Шектік мән (валидацияда бапталған)</span>
+      <strong class="stat-val">{{ "%.2f"|format(url_eval.metadata.tuned_threshold) }}</strong>
+      <span class="stat-sub">Күмәнді ≥ {{ "%.2f"|format(url_eval.metadata.risk_thresholds.suspicious) }} | Жоғары ≥ {{ "%.2f"|format(url_eval.metadata.risk_thresholds.high) }}</span>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table eval-table">
+      <thead>
+        <tr>
+          <th>Әдіс</th>
+          <th>Дәлдік (Precision)</th>
+          <th>Толықтық (Recall)</th>
+          <th>F1-өлшем (F1 Score)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight-row">
+          <td><strong>Логистикалық регрессия (ЖИ моделі)</strong></td>
+          <td>{{ "%.2f%%"|format(url_eval.model_metrics.precision * 100) }}</td>
+          <td>{{ "%.2f%%"|format(url_eval.model_metrics.recall * 100) }}</td>
+          <td><strong>{{ "%.2f%%"|format(url_eval.model_metrics.f1 * 100) }}</strong></td>
+        </tr>
+        <tr>
+          <td>Қарапайым ережелер базасы (Rule-based baseline)</td>
+          <td>{{ "%.2f%%"|format(url_eval.baseline_metrics.precision * 100) }}</td>
+          <td>{{ "%.2f%%"|format(url_eval.baseline_metrics.recall * 100) }}</td>
+          <td>{{ "%.2f%%"|format(url_eval.baseline_metrics.f1 * 100) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cm-grid">
+    <div class="cm-card">
+      <h3>Қателер матрицасы — Логистикалық регрессия</h3>
+      <table class="cm-table">
+        <thead>
+          <tr>
+            <th>Нақты \ Болжам</th>
+            <th>Болжам: Қауіпсіз (0)</th>
+            <th>Болжам: Фишинг (1)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Нақты: Қауіпсіз (0)</th>
+            <td class="cm-good">TN: {{ url_eval.model_metrics.confusion_matrix.tn }}</td>
+            <td class="cm-warn">FP: {{ url_eval.model_metrics.confusion_matrix.fp }}</td>
+          </tr>
+          <tr>
+            <th>Нақты: Фишинг (1)</th>
+            <td class="cm-bad">FN: {{ url_eval.model_metrics.confusion_matrix.fn }}</td>
+            <td class="cm-good">TP: {{ url_eval.model_metrics.confusion_matrix.tp }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cm-card">
+      <h3>Қателер матрицасы — Ережелік базалық әдіс</h3>
+      <table class="cm-table">
+        <thead>
+          <tr>
+            <th>Нақты \ Болжам</th>
+            <th>Болжам: Қауіпсіз (0)</th>
+            <th>Болжам: Фишинг (1)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Нақты: Қауіпсіз (0)</th>
+            <td class="cm-good">TN: {{ url_eval.baseline_metrics.confusion_matrix.tn }}</td>
+            <td class="cm-warn">FP: {{ url_eval.baseline_metrics.confusion_matrix.fp }}</td>
+          </tr>
+          <tr>
+            <th>Нақты: Фишинг (1)</th>
+            <td class="cm-bad">FN: {{ url_eval.baseline_metrics.confusion_matrix.fn }}</td>
+            <td class="cm-good">TP: {{ url_eval.baseline_metrics.confusion_matrix.tp }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ===================== EMAIL MODEL EVALUATION ===================== -->
+{% if email_eval %}
+<section class="card eval-section">
+  <div class="eval-header">
+    <div>
+      <h2>2. Электрондық пошта мәтіні моделі ({{ email_eval.metadata.model_type }})</h2>
+      <p class="eval-meta-line">
+        <strong>Дереккөз:</strong> {{ email_eval.metadata.dataset_source }}
+      </p>
+      <p class="eval-meta-line">
+        <strong>Пошта деректеріндегі тілдер:</strong> {{ email_eval.metadata.languages_display | join(', ') }}
+      </p>
+    </div>
+    {% if email_eval.metadata.is_demo_data %}
+    <span class="demo-data-pill">Демонстрациялық деректер</span>
+    {% else %}
+    <span class="real-data-pill">Нақты белгіленген деректер</span>
+    {% endif %}
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-box">
+      <span class="stat-label">Тест жиынтығы</span>
+      <strong class="stat-val">{{ email_eval.metadata.test_size }} хат</strong>
+      <span class="stat-sub">Фишинг: {{ email_eval.metadata.test_phishing_count }} | Қауіпсіз: {{ email_eval.metadata.test_benign_count }}</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Оқыту / Валидация</span>
+      <strong class="stat-val">{{ email_eval.metadata.train_size }} / {{ email_eval.metadata.val_size }}</strong>
+      <span class="stat-sub">Бірегей мәтін топтары: {{ email_eval.metadata.unique_content_groups }}</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Топтау әдісі</span>
+      <strong class="stat-val-sm">{{ email_eval.metadata.grouping_method }}</strong>
+      <span class="stat-sub">Қайталанатын хаттар train және test арасында ағып кетпейді</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Шектік мән (валидацияда бапталған)</span>
+      <strong class="stat-val">{{ "%.2f"|format(email_eval.metadata.tuned_threshold) }}</strong>
+      <span class="stat-sub">Күмәнді ≥ {{ "%.2f"|format(email_eval.metadata.risk_thresholds.suspicious) }} | Жоғары ≥ {{ "%.2f"|format(email_eval.metadata.risk_thresholds.high) }}</span>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table eval-table">
+      <thead>
+        <tr>
+          <th>Әдіс</th>
+          <th>Дәлдік (Precision)</th>
+          <th>Толықтық (Recall)</th>
+          <th>F1-өлшем (F1 Score)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight-row">
+          <td><strong>TF-IDF + Логистикалық регрессия (ЖИ моделі)</strong></td>
+          <td>{{ "%.2f%%"|format(email_eval.model_metrics.precision * 100) }}</td>
+          <td>{{ "%.2f%%"|format(email_eval.model_metrics.recall * 100) }}</td>
+          <td><strong>{{ "%.2f%%"|format(email_eval.model_metrics.f1 * 100) }}</strong></td>
+        </tr>
+        <tr>
+          <td>Қарапайым ережелер базасы (Rule-based baseline)</td>
+          <td>{{ "%.2f%%"|format(email_eval.baseline_metrics.precision * 100) }}</td>
+          <td>{{ "%.2f%%"|format(email_eval.baseline_metrics.recall * 100) }}</td>
+          <td>{{ "%.2f%%"|format(email_eval.baseline_metrics.f1 * 100) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cm-grid">
+    <div class="cm-card">
+      <h3>Қателер матрицасы — TF-IDF + Логистикалық регрессия</h3>
+      <table class="cm-table">
+        <thead>
+          <tr>
+            <th>Нақты \ Болжам</th>
+            <th>Болжам: Қауіпсіз (0)</th>
+            <th>Болжам: Фишинг (1)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Нақты: Қауіпсіз (0)</th>
+            <td class="cm-good">TN: {{ email_eval.model_metrics.confusion_matrix.tn }}</td>
+            <td class="cm-warn">FP: {{ email_eval.model_metrics.confusion_matrix.fp }}</td>
+          </tr>
+          <tr>
+            <th>Нақты: Фишинг (1)</th>
+            <td class="cm-bad">FN: {{ email_eval.model_metrics.confusion_matrix.fn }}</td>
+            <td class="cm-good">TP: {{ email_eval.model_metrics.confusion_matrix.tp }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cm-card">
+      <h3>Қателер матрицасы — Ережелік базалық әдіс</h3>
+      <table class="cm-table">
+        <thead>
+          <tr>
+            <th>Нақты \ Болжам</th>
+            <th>Болжам: Қауіпсіз (0)</th>
+            <th>Болжам: Фишинг (1)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Нақты: Қауіпсіз (0)</th>
+            <td class="cm-good">TN: {{ email_eval.baseline_metrics.confusion_matrix.tn }}</td>
+            <td class="cm-warn">FP: {{ email_eval.baseline_metrics.confusion_matrix.fp }}</td>
+          </tr>
+          <tr>
+            <th>Нақты: Фишинг (1)</th>
+            <td class="cm-bad">FN: {{ email_eval.baseline_metrics.confusion_matrix.fn }}</td>
+            <td class="cm-good">TP: {{ email_eval.baseline_metrics.confusion_matrix.tp }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Reproducibility section -->
+<section class="card">
+  <h2>Қайта өндіру және оқыту пәрмендері</h2>
+  <p>Алдын ала өңдеу (<code>StandardScaler</code>, <code>TfidfVectorizer</code>) және классификаторлар тек оқыту бөлігінде (train) үйретіледі, шектік мән валидацияда (validation) бапталады, ал қорытынды көрсеткіштер тест жиынтығында есептеледі.</p>
+  <div class="code-block">
+    <code># Нақты деректерді жүктеп, екі модельді оқыту және бағалау:
+python -m ml.download_datasets
+python -m ml.train_all
+
+# Немесе кірістірілген демонстрациялық жиынтықпен оқыту:
+python -m ml.train_all --demo</code>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
